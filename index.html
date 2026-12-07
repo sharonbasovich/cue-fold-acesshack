@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4ede4">
+<title>Cue Fold · A quiet way to ask</title>
+<style>:root{color-scheme:light;--paper:#f4ede4;--ink:#22271f;--green:#243d30;--lime:#dcf180;--line:#8e9385;--quiet:#494f43}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.52 system-ui,sans-serif}
+header,main,footer{width:min(100% - 2rem,70rem);margin-inline:auto}
+header{height:4.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line)}
+header strong{font-family:Georgia,serif;font-size:1.5rem;white-space:nowrap}header strong span{font-family:system-ui;color:var(--green)}
+.tag,.eyebrow{font:700 .73rem/1.5 ui-monospace,monospace;letter-spacing:.11em}
+.tag{text-align:right}
+.hero{padding:clamp(1.6rem,5vw,4.2rem) 0 1.4rem}
+.hero h1,.display h1{font:normal clamp(3.2rem,8vw,7.3rem)/.97 Georgia,serif;letter-spacing:-.07em;margin:.32em 0 .16em}
+.hero>p:not(.eyebrow){max-width:37rem;color:var(--quiet);font-size:clamp(1.05rem,2.5vw,1.27rem)}
+.hero>button{margin:.15rem 0 .25rem}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.panel,.preview,.display{padding:clamp(1.1rem,3vw,2rem);border-radius:1rem}
+.panel{border:1px solid var(--line);background:#fffaf2}
+fieldset{border:0;margin:0 0 1.3rem;padding:0}
+legend{font-weight:750;margin:0 0 .55rem;padding:0}
+fieldset label{min-height:2.75rem;display:flex;align-items:center;gap:.55rem;padding:.25rem .55rem;border:1px solid var(--line);border-radius:.4rem;margin-bottom:.45rem;cursor:pointer}
+fieldset label:has(input:checked){background:#e5edc7;border-color:#465c32}
+input[type=radio]{accent-color:#233e30;width:1rem;height:1rem}
+.input{display:block;font-weight:680;margin-bottom:.3rem}
+small{font-weight:500;margin-left:.25rem;color:var(--quiet)}
+#next{width:100%;min-height:2.88rem;border:1px solid var(--line);border-radius:.4rem;padding:.45rem .65rem;background:white;color:var(--ink);font:inherit}
+.muted,footer{font-size:.92rem;color:var(--quiet)}
+button{background:var(--lime);color:#18261b;border:1px solid #465c32;border-radius:.45rem;padding:.65rem 1rem;min-height:2.75rem;font:inherit;font-weight:750;cursor:pointer}
+button:hover{background:#ecff9f}button span{padding-left:.35rem}
+:focus-visible{outline:3px solid #1a692b;outline-offset:3px}
+.preview,.display{background:var(--green);color:#fcf5ea}
+.preview{min-height:17rem;display:flex;flex-direction:column;justify-content:center;gap:.55rem}
+.preview .eyebrow,.display .eyebrow{color:var(--lime)}
+.message{font:normal clamp(2.15rem,5vw,4.3rem)/1.02 Georgia,serif;letter-spacing:-.045em;margin:0;overflow-wrap:anywhere}
+.next{overflow-wrap:anywhere;margin:.55rem 0 0}
+.display{margin-top:clamp(1.1rem,7vw,4rem);min-height:min(65vh,36rem);display:flex;flex-direction:column;justify-content:center}
+.display h1{overflow-wrap:anywhere}
+.display h1:focus-visible,.display button:focus-visible{outline-color:var(--lime)}
+.display .next{font-size:clamp(1.1rem,3vw,1.7rem);max-width:38ch}
+.display button{align-self:flex-start;margin-top:2rem}
+footer{padding:1rem 0 2rem}
+@media(max-width:43rem){.layout{grid-template-columns:1fr}.tag{font-size:.66rem}.preview{min-height:11rem}}
+@media(prefers-reduced-motion:no-preference){.display:not([hidden]){animation:show .17s ease-out}@keyframes show{from{opacity:.92;transform:translateY(.2rem)}to{opacity:1;transform:none}}}
+</style>
+<script type="module">const cues=Object.freeze({
+  pause:{name:'Ask for a pause',message:'I need a moment.',next:'Please give me a little quiet time.'},
+  write:{name:'Ask for it in writing',message:'Please write that down.',next:'I can read it and come back to you.'},
+  pass:{name:'Pass this turn',message:'I’ll pass for now.',next:'Please come back to me after the next person.'}
+});
+function card(key,next) {
+  if (!Object.hasOwn(cues,key)) return null;
+  const cue=cues[key];
+  const clean=typeof next==='string'?Array.from(next.trim()).slice(0,110).join(''):'';
+  return {message:cue.message,next:clean||cue.next};
+}
+
+const by=id=>document.getElementById(id);
+const form=by('picker'), extra=by('next'), setup=by('setup'), display=by('display'), footer=by('footer');
+const submit=form.querySelector('button[type=submit]'), close=by('close'), quick=by('quick');
+let returnFocus=submit;
+const chosen=()=>form.querySelector('input[name=cue]:checked')?.value;
+function renderPreview(){
+  const value=card(chosen(),extra.value);
+  if (!value) return;
+  by('preview-message').textContent=value.message;
+  by('preview-next').textContent=value.next;
+}
+function hide(){
+  if (display.hidden) return;
+  display.hidden=true;
+  setup.hidden=false;
+  footer.hidden=false;
+  returnFocus.focus();
+}
+form.addEventListener('input',renderPreview);
+function show(value,trigger){
+  if (!value) return;
+  returnFocus=trigger;
+  by('card-message').textContent=value.message;
+  by('card-next').textContent=value.next;
+  setup.hidden=true;
+  footer.hidden=true;
+  display.hidden=false;
+  by('card-message').focus();
+}
+form.addEventListener('submit',e=>{e.preventDefault();show(card(chosen(),extra.value),submit);});
+quick.addEventListener('click',()=>show(card('pause'),quick));
+close.addEventListener('click',hide);
+display.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();hide();}
+});
+renderPreview();
+</script>
+</head>
+<body>
+<header><strong><span aria-hidden="true">◒</span> Cue Fold</strong><span class="tag">NO ACCOUNT · NO SOUND</span></header>
+<main>
+<section id="setup" aria-labelledby="title">
+<div class="hero"><p class="eyebrow">01 / IN YOUR OWN TIME</p><h1 id="title">When words<br>need a minute.</h1><p>Ask for a pause, written instructions, or another turn without having to explain why.</p><button type="button" id="quick">Show a pause card <span aria-hidden="true">↗</span></button></div>
+<div class="layout">
+<form id="picker" class="panel">
+  <fieldset><legend>Choose what to ask</legend>
+    <label><input type="radio" name="cue" value="pause" checked> Ask for a pause</label>
+    <label><input type="radio" name="cue" value="write"> Ask for it in writing</label>
+    <label><input type="radio" name="cue" value="pass"> Pass this turn</label>
+  </fieldset>
+  <label class="input" for="next">What should they do next? <small>Optional</small></label>
+  <input id="next" type="text" maxlength="110" autocomplete="off" placeholder="Leave blank to use the example" aria-describedby="privacy">
+  <p id="privacy" class="muted">Use only what you want to show. Nothing is saved.</p>
+  <button type="submit">Show my card <span aria-hidden="true">↗</span></button>
+</form>
+<aside class="preview" aria-labelledby="preview-label"><p class="eyebrow" id="preview-label">WHAT THEY WILL SEE</p><p id="preview-message" class="message"></p><p id="preview-next" class="next"></p></aside>
+</div>
+</section>
+<section id="display" class="display" aria-labelledby="card-message" hidden>
+<p class="eyebrow">A REQUEST, NOT AN EXPLANATION</p>
+<h1 id="card-message" tabindex="-1"></h1>
+<p id="card-next" class="next"></p>
+<button type="button" id="close">Hide card</button>
+</section>
+</main>
+<footer id="footer">A communication aid, not an emergency alert. Show the screen to a person nearby.</footer>
+</body></html>
